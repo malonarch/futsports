@@ -1,0 +1,2839 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patito TV - Lista Completa</title>
+    <style>
+        :root {
+            --bg: #0a0a0a;
+            --sidebar-bg: #111111;
+            --accent: #6F32BD;
+            --hover: #222;
+            --active: #333;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: var(--bg);
+            color: white;
+            display: flex;
+            height: 100dvh;
+            overflow: hidden;
+        }
+
+        /* ============================================================
+           SIDEBAR
+           ============================================================ */
+        .sidebar {
+            width: 80px;
+            background: var(--sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid #222;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s;
+            z-index: 100;
+            overflow: hidden;
+            flex-shrink: 0;
+            opacity: 1;
+        }
+
+        .sidebar.hidden-sidebar {
+            width: 0 !important;
+            border-right: none;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .sidebar:hover {
+            width: 260px !important;
+        }
+
+        .sidebar-header {
+            padding: 14px 8px;
+            font-size: 13px;
+            font-weight: bold;
+            color: #ddd;
+            text-align: center;
+            border-bottom: 1px solid #333;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            overflow: hidden;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .sidebar-header .brand {
+            display: block;
+        }
+
+        .sidebar-header .channel-count {
+            display: block;
+            margin-top: 3px;
+            font-size: 10px;
+            font-weight: 400;
+            letter-spacing: 0;
+            color: #777;
+        }
+
+        .search-container {
+            padding: 10px;
+            display: none;
+            flex-shrink: 0;
+        }
+
+        .sidebar:hover .search-container {
+            display: block;
+        }
+
+        #search {
+            width: 100%;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            background: #222;
+            color: white;
+            box-sizing: border-box;
+            outline: none;
+            font-size: 13px;
+        }
+
+        #search:focus {
+            border-color: var(--accent);
+        }
+
+        .channel-list {
+            flex-grow: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .channel-list::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .channel-list::-webkit-scrollbar-track {
+            background: var(--sidebar-bg);
+        }
+
+        .channel-list::-webkit-scrollbar-thumb {
+            background: #444;
+            border-radius: 3px;
+        }
+
+        /* Separador entre categorías (los nombres no se muestran) */
+        .grupo + .grupo {
+            border-top: 1px solid #171717;
+            margin-top: 2px;
+        }
+
+        .grupo-titulo {
+            display: none;
+        }
+
+        /* Botón para desbloquear los canales +18 */
+        .adult-unlock {
+            display: none;
+            margin: 6px auto 0;
+            padding: 2px 7px;
+            border: 1px solid #3a2b4a;
+            border-radius: 999px;
+            background: #1a1220;
+            color: #c9a7f0;
+            font-size: 9px;
+            line-height: 1.5;
+            font-family: inherit;
+            cursor: pointer;
+            white-space: nowrap;
+            max-width: 100%;
+        }
+
+        .adult-unlock:hover {
+            background: #2a1c38;
+            border-color: #5b3f78;
+        }
+
+        .canal {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            cursor: pointer;
+            border-bottom: 1px solid #1a1a1a;
+            text-decoration: none;
+            color: #eee;
+            transition: background 0.2s;
+            flex-shrink: 0;
+        }
+
+        .canal:hover,
+        .canal.active,
+        .canal:focus {
+            background: var(--active);
+            border-left: 3px solid var(--accent);
+            padding-left: 7px;
+            outline: none;
+        }
+
+        .logo-container {
+            width: 50px;
+            height: 35px;
+            flex-shrink: 0;
+            background: #000;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin-right: 15px;
+            margin-left: 5px;
+        }
+
+        .logo {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .no-logo {
+            font-size: 18px;
+        }
+
+        .canal-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .name {
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .sidebar:hover .name {
+            opacity: 1;
+        }
+
+        .now {
+            display: none;
+            margin-top: 2px;
+            max-width: 175px;
+            font-size: 11px;
+            line-height: 1.25;
+            color: #9d9d9d;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .now:not(:empty)::before {
+            content: '\25CF  ';
+            color: #c084fc;
+        }
+
+        .sidebar:hover .now {
+            display: block;
+        }
+
+        .no-results {
+            display: none;
+            padding: 18px 10px;
+            color: #777;
+            font-size: 12px;
+            text-align: center;
+            line-height: 1.5;
+        }
+
+        .config-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+            padding: 12px 10px;
+            border: 0;
+            border-top: 1px solid #222;
+            background: transparent;
+            color: #888;
+            cursor: pointer;
+            font-size: 13px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .config-btn:hover {
+            background: #1a1a1a;
+            color: #fff;
+        }
+
+        .config-btn .cfg-icon {
+            width: 40px;
+            text-align: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .config-btn .cfg-text {
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .sidebar:hover .config-btn .cfg-text {
+            opacity: 1;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ============================================================
+           REPRODUCTOR
+           ============================================================ */
+        .player-area {
+            flex-grow: 1;
+            position: relative;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            container-type: size;
+            overflow: hidden;
+        }
+
+        #wake-zone {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 20px;
+            height: 100vh;
+            z-index: 100000;
+        }
+
+        #tv-iframe,
+        #clappr-player {
+            width: min(100cqw, (100cqh * 16) / 9);
+            height: min(100cqh, (100cqw * 9) / 16);
+            border: none;
+        }
+
+        #tv-iframe {
+            display: none;
+        }
+
+        #clappr-player {
+            display: none;
+            background: #000;
+            position: absolute;
+            z-index: 10;
+        }
+
+        .empty-state {
+            color: #555;
+            font-size: 18px;
+            text-align: center;
+            position: absolute;
+            line-height: 1.6;
+        }
+
+        /* Banner con el canal en pantalla */
+        #now-playing {
+            position: absolute;
+            top: 18px;
+            left: 18px;
+            z-index: 20;
+            max-width: min(560px, 70vw);
+            padding: 10px 14px 12px;
+            border-left: 3px solid var(--accent);
+            border-radius: 4px 8px 8px 4px;
+            background: rgba(8, 8, 8, 0.76);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.55);
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(-6px);
+            transition: opacity 0.35s, transform 0.35s;
+        }
+
+        #now-playing.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        #now-playing .np-canal {
+            margin-bottom: 3px;
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #c9a7f0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #now-playing .np-titulo {
+            font-size: 16px;
+            font-weight: 600;
+            color: #fff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #now-playing .np-hora {
+            margin-top: 3px;
+            font-size: 11px;
+            color: #b9b9b9;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #now-playing .np-barra {
+            height: 3px;
+            margin-top: 8px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.16);
+            overflow: hidden;
+        }
+
+        #now-playing .np-barra i {
+            display: block;
+            width: 0%;
+            height: 100%;
+            background: var(--accent);
+            transition: width 1s linear;
+        }
+
+        /* Radio */
+        #radio-ui {
+            position: absolute;
+            inset: 0;
+            z-index: 11;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            padding: 30px;
+            background:
+                radial-gradient(circle at 50% 20%, rgba(111, 50, 189, 0.22), transparent 55%),
+                #080808;
+            text-align: center;
+        }
+
+        #radio-ui.visible {
+            display: flex;
+        }
+
+        #radio-ui .radio-logo {
+            width: 150px;
+            height: 100px;
+            object-fit: contain;
+            background: #000;
+            border-radius: 8px;
+            border: 1px solid #222;
+        }
+
+        #radio-ui .radio-name {
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        #radio-ui .radio-cat {
+            margin-top: -10px;
+            font-size: 12px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #c9a7f0;
+        }
+
+        #radio-ui audio {
+            width: min(440px, 82vw);
+        }
+
+        /* Spinner de carga */
+        #player-spinner {
+            position: absolute;
+            inset: 0;
+            z-index: 30;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.35);
+            pointer-events: none;
+        }
+
+        #player-spinner.visible {
+            display: flex;
+        }
+
+        #player-spinner .spin {
+            width: 38px;
+            height: 38px;
+            border: 3px solid rgba(255, 255, 255, 0.15);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: bootspin 0.9s linear infinite;
+        }
+
+        #player-spinner .spin-text {
+            font-size: 13px;
+            color: #bbb;
+        }
+
+        /* Error de reproducción */
+        #player-error {
+            position: absolute;
+            inset: 0;
+            z-index: 40;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.76);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        #player-error.visible {
+            display: flex;
+        }
+
+        .pe-card {
+            width: min(480px, 100%);
+            padding: 24px;
+            border: 1px solid #333;
+            border-radius: 12px;
+            background: #1b1b1b;
+            text-align: center;
+            box-shadow: 0 12px 45px rgba(0, 0, 0, 0.65);
+        }
+
+        .pe-card h3 {
+            margin: 0 0 10px;
+            font-size: 18px;
+        }
+
+        .pe-card p {
+            margin: 0 0 18px;
+            color: #aaa;
+            font-size: 13px;
+            line-height: 1.55;
+            word-break: break-word;
+        }
+
+        .pe-btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .pe-btns button,
+        .pe-btns a {
+            padding: 9px 14px;
+            border: 0;
+            border-radius: 6px;
+            background: #333;
+            color: #fff;
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .pe-btns button:hover,
+        .pe-btns a:hover {
+            filter: brightness(1.2);
+        }
+
+        .pe-btns .primary {
+            background: var(--accent);
+        }
+
+        /* Zapping */
+        .zapping-controls {
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 60px;
+            z-index: 10001;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease-out;
+        }
+
+        .channel-nav-btn {
+            background: rgba(10, 10, 10, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.8);
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        html.is-mobile-device .channel-nav-btn {
+            width: 60px;
+            height: 90px;
+        }
+
+        html.is-mobile-device .channel-nav-btn svg {
+            width: 34px;
+            height: 34px;
+        }
+
+        html.is-tv-desktop .channel-nav-btn {
+            width: 40px;
+            height: 60px;
+        }
+
+        html.is-tv-desktop .channel-nav-btn svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .channel-nav-btn:hover {
+            background: rgba(30, 30, 30, 0.8);
+            color: #ff3333;
+            transform: scale(1.05);
+            border-color: #ff3333;
+        }
+
+        .channel-nav-btn:active {
+            transform: scale(0.95);
+        }
+
+        .player-area.show-ui .zapping-controls {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* ============================================================
+           OVERLAY DE CARGA DEL PASTE
+           ============================================================ */
+        #boot-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 15000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(10, 10, 10, 0.97);
+        }
+
+        .boot-card {
+            width: min(600px, 100%);
+            max-height: calc(100dvh - 40px);
+            overflow-y: auto;
+            padding: 26px;
+            border: 1px solid #333;
+            border-radius: 12px;
+            background: #1b1b1b;
+            color: #eee;
+            text-align: center;
+            box-shadow: 0 12px 45px rgba(0, 0, 0, 0.65);
+        }
+
+        .boot-card h2 {
+            margin: 0 0 8px;
+            font-size: 20px;
+        }
+
+        .boot-card p {
+            margin: 8px 0;
+            color: #aaa;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .boot-spinner {
+            width: 34px;
+            height: 34px;
+            margin: 0 auto 14px;
+            border: 3px solid #333;
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: bootspin 0.9s linear infinite;
+        }
+
+        @keyframes bootspin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        #boot-error {
+            display: none;
+            margin-top: 16px;
+            text-align: left;
+        }
+
+        #boot-error input[type="text"] {
+            box-sizing: border-box;
+            width: 100%;
+            margin: 8px 0 12px;
+            padding: 10px 12px;
+            border: 1px solid #444;
+            border-radius: 6px;
+            background: #111;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+        }
+
+        #boot-error input[type="text"]:focus {
+            border-color: var(--accent);
+        }
+
+        #boot-error button.primary {
+            width: 100%;
+            padding: 11px 16px;
+            border: 0;
+            border-radius: 6px;
+            background: var(--accent);
+            color: #fff;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        #boot-error button.primary:hover {
+            filter: brightness(1.12);
+        }
+
+        .boot-sep {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 16px 0;
+            color: #666;
+            font-size: 12px;
+        }
+
+        .boot-sep::before,
+        .boot-sep::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #333;
+        }
+
+        .boot-file {
+            display: block;
+            padding: 11px 16px;
+            border: 1px dashed #444;
+            border-radius: 6px;
+            color: #ccc;
+            font-size: 14px;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .boot-file:hover {
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .boot-file input {
+            display: none;
+        }
+
+        .boot-hint {
+            margin-top: 16px !important;
+            color: #777 !important;
+            font-size: 12px !important;
+            line-height: 1.6 !important;
+        }
+
+        .boot-hint code {
+            color: #c9a7f0;
+            background: #111;
+            padding: 1px 4px;
+            border-radius: 3px;
+        }
+    </style>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/clappr@latest/dist/clappr.min.js"></script>
+</head>
+
+<body>
+
+    <!-- ============================================================
+         Overlay de carga / configuración de la lista
+         ============================================================ -->
+    <div id="boot-overlay">
+        <div class="boot-card">
+            <div class="boot-spinner" id="boot-spinner"></div>
+            <h2 id="boot-title">Cargando canales…</h2>
+            <p id="boot-msg">Conectando con la lista…</p>
+
+            <div id="boot-error">
+                <p id="boot-error-msg"></p>
+                <input id="boot-paste-input" type="text" placeholder="ID de Pastebin o enlace directo (https://…/lista.json)" autocomplete="off" spellcheck="false">
+                <button id="boot-retry" class="primary" type="button">Cargar canales</button>
+
+                <div class="boot-sep">o</div>
+
+                <label class="boot-file">
+                    Abrir un archivo JSON local
+                    <input id="boot-file" type="file" accept=".json,.js,.txt,application/json,text/plain">
+                </label>
+
+                <p class="boot-hint">
+                    Pegá el enlace completo del JSON (por ejemplo de <b>archive.org</b>,
+                    <b>pastebin.com/raw/…</b> o cualquier URL pública) o el ID de un paste de Pastebin.
+                    También podés abrir la página con <code>patito.html?data=URL</code>,
+                    <code>patito.html?url=URL</code> o <code>patito.html?paste=URL</code>.
+                    Si el host no permite CORS, la página intenta espejos automáticamente.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         Sidebar
+         ============================================================ -->
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <span class="channel-count" id="channel-count">…</span>
+            <button id="btn-adultos" class="adult-unlock" type="button" title="Desbloquear canales +18">🔒 +18</button>
+        </div>
+        <div class="search-container">
+            <input type="text" id="search" placeholder="Buscar canal o categoría..." autocomplete="off" spellcheck="false">
+        </div>
+        <div id="channel-list" class="channel-list"></div>
+        <div class="no-results" id="no-results">Sin resultados</div>
+        <button id="btn-config" class="config-btn" type="button" title="Cambiar la lista de canales">
+            <span class="cfg-icon">⚙</span>
+            <span class="cfg-text">Cambiar lista</span>
+        </button>
+    </div>
+
+    <!-- ============================================================
+         Reproductor
+         ============================================================ -->
+    <div class="player-area">
+        <div id="wake-zone"></div>
+
+        <div class="zapping-controls">
+            <button class="channel-nav-btn btn-prev" onclick="zapChannel(-1)" title="Canal anterior">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"></polyline></svg>
+            </button>
+            <button class="channel-nav-btn btn-next" onclick="zapChannel(1)" title="Siguiente canal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+        </div>
+
+        <div class="empty-state" id="empty-state">
+            <span style="font-size: 40px; display: block; margin-bottom:15px;">📺</span>
+            Selecciona un canal de la izquierda<br>para empezar a ver.
+        </div>
+
+        <div id="now-playing">
+            <div class="np-canal"></div>
+            <div class="np-titulo"></div>
+            <div class="np-hora"></div>
+            <div class="np-barra"><i></i></div>
+        </div>
+
+        <div id="radio-ui">
+            <img id="radio-logo" class="radio-logo" alt="">
+            <div class="radio-name" id="radio-name"></div>
+            <div class="radio-cat" id="radio-cat"></div>
+            <audio id="radio-audio" controls autoplay preload="none"></audio>
+        </div>
+
+        <iframe id="tv-iframe" allow="autoplay; audio; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+        <div id="clappr-player"></div>
+
+        <div id="player-spinner">
+            <div class="spin"></div>
+            <div class="spin-text" id="spin-text">Conectando…</div>
+        </div>
+
+        <div id="player-error">
+            <div class="pe-card">
+                <h3 id="pe-title">No se pudo reproducir</h3>
+                <p id="pe-msg"></p>
+                <div class="pe-btns">
+                    <button id="pe-retry" class="primary" type="button">Reintentar</button>
+                    <button id="pe-ext" type="button">Usar extensión</button>
+                    <button id="pe-tab" type="button">Abrir en pestaña</button>
+                    <a id="pe-install" href="https://chromewebstore.google.com/detail/opmeopcambhfimffbomjgemehjkbbmji" target="_blank" rel="noopener">Instalar extensión</a>
+                    <button id="pe-close" type="button">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         PIN para la categoría de adultos
+         ============================================================ -->
+    <div id="pin-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:20000; justify-content:center; align-items:center; flex-direction:column;">
+        <div style="background:#222; padding:30px; border-radius:10px; text-align:center; border: 1px solid #444; max-width:92vw;">
+            <h3 style="margin-top:0; color:#fff;">Contenido para adultos</h3>
+            <p style="color:#aaa; margin-bottom:14px;">Introduce el código para desbloquear la categoría:</p>
+            <p id="pin-error" style="color:#ff7272; min-height:18px; margin:0 0 10px; font-size:13px;"></p>
+            <input type="password" id="pin-input" inputmode="numeric" autocomplete="off" style="padding:10px; font-size:18px; width:150px; text-align:center; border-radius:5px; border:none; margin-bottom:20px; outline:none;">
+            <br>
+            <button id="pin-submit" style="padding:10px 20px; background:var(--accent); color:white; border:none; border-radius:5px; cursor:pointer; font-size:16px; margin-right:10px;">Aceptar</button>
+            <button id="pin-cancel" style="padding:10px 20px; background:#444; color:white; border:none; border-radius:5px; cursor:pointer; font-size:16px;">Cancelar</button>
+        </div>
+    </div>
+
+    <noscript>
+        <div style="position:fixed;inset:0;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;z-index:99999;">
+            Activá JavaScript para usar Patito TV.
+        </div>
+    </noscript>
+
+    <script>
+        // ============================================================
+        // CONFIGURACIÓN
+        // ------------------------------------------------------------
+        // La lista de canales se puede indicar de cualquiera de estas
+        // formas (todas aceptan el enlace completo, no solo el ID):
+        //
+        //   patito.html?data=https://sitio.com/lista.json
+        //   patito.html?url=https://ia600604.us.archive.org/.../oxizakre.json
+        //   patito.html?paste=https://pastebin.com/raw/XXXXXXXX
+        //   patito.html?paste=XXXXXXXX
+        //
+        // También se puede pegar el enlace directamente en el cuadro
+        // que aparece cuando la página no encuentra la lista.
+        //
+        // Si no se indica nada, se usa PASTEBIN_ID.
+        // La lista NO está embebida en este archivo: se descarga al
+        // abrir la página.
+        // ============================================================
+        const PASTEBIN_ID = 'https://ia600604.us.archive.org/18/items/deporprueba/oxizakre.json';
+
+        // PIN de la categoría de adultos. Podés cambiarlo o usar ?pin=XXXX
+        const PIN_ADULTOS = '1234';
+
+        // Grilla de programación (EPG). Se descarga aparte del catálogo.
+        // Podés usar otra fuente con patito.html?epg=URL
+        const EPG_JSON_URL = 'https://raw.githubusercontent.com/malonarch/tv-epg/main/epg.json';
+
+        // Reproductor externo "MPD · M3U8 · IPTV Player" (Chrome).
+        const EXT_IPTV = 'opmeopcambhfimffbomjgemehjkbbmji';
+
+        const SHAKA_CDN = [
+            'https://cdn.jsdelivr.net/npm/shaka-player@4.12.2/dist/shaka-player.compiled.js',
+            'https://unpkg.com/shaka-player@4.12.2/dist/shaka-player.compiled.js'
+        ];
+
+        const LS_PASTE = 'patito_paste_id';
+        const LS_URL = 'patito_data_url';
+        const LS_CVATT = 'cvatt_base';
+
+        // Endpoint que entrega un token temporal del CDN cvatt/flow.
+        const CVATT_TOKEN_URL = 'https://chromecast.cvattv.com.ar/live/c6eds/TelefeHD/SA_Live_dash_cenc/TelefeHD.mpd';
+
+        // ============================================================
+        // ESTADO
+        // ============================================================
+        let canales = [];
+        let canalActual = null;
+
+        const listContainer = document.getElementById('channel-list');
+        const searchInput = document.getElementById('search');
+        const noResults = document.getElementById('no-results');
+        const channelCount = document.getElementById('channel-count');
+        const btnAdultos = document.getElementById('btn-adultos');
+        const iframe = document.getElementById('tv-iframe');
+        const emptyState = document.getElementById('empty-state');
+        const clapprContainer = document.getElementById('clappr-player');
+        const playerArea = document.querySelector('.player-area');
+        const sidebarEl = document.querySelector('.sidebar');
+        const banner = document.getElementById('now-playing');
+        const radioUI = document.getElementById('radio-ui');
+        const radioAudio = document.getElementById('radio-audio');
+        const radioLogo = document.getElementById('radio-logo');
+        const radioName = document.getElementById('radio-name');
+        const radioCat = document.getElementById('radio-cat');
+        const spinner = document.getElementById('player-spinner');
+        const spinText = document.getElementById('spin-text');
+        const playerError = document.getElementById('player-error');
+        const peTitle = document.getElementById('pe-title');
+        const peMsg = document.getElementById('pe-msg');
+        const peExt = document.getElementById('pe-ext');
+        const peTab = document.getElementById('pe-tab');
+        const peInstall = document.getElementById('pe-install');
+
+        const pinModal = document.getElementById('pin-modal');
+        const pinInput = document.getElementById('pin-input');
+        const pinError = document.getElementById('pin-error');
+
+        let playerObj = null;
+        let shakaPlayer = null;
+        let shakaVideo = null;
+        let shakaListo = null;
+        let radioCargada = false;
+
+        let turno = 0;
+        let ultimoCanalError = null;
+        let fuenteActual = null;
+
+        let adultosDesbloqueados = false;
+        let pendingAdultCanal = null;
+        let pendingAdultElement = null;
+        let pinActual = PIN_ADULTOS;
+
+        let cvattBase = null;
+        let cvattPromesa = null;
+
+        let extPromesa = null;
+        let extInstalada = null;
+
+        let bannerTimer = null;
+        let playerUiTimer = null;
+        let sidebarTimer = null;
+        let watchdog = null;
+
+        // EPG (grilla de programación)
+        let EPG = {};
+        let EPG_POR_NOMBRE = Object.create(null);
+        let EPG_POR_NOMBRE_SIN_HD = Object.create(null);
+        let epgTimer = null;
+        let epgRemotoTimer = null;
+
+        const isMobileDevice = /Android.*Mobile|iPhone|iPad|iPod/i.test(navigator.userAgent);
+        document.documentElement.classList.add(isMobileDevice ? 'is-mobile-device' : 'is-tv-desktop');
+
+        const params = new URLSearchParams(location.search);
+        if (params.get('pin')) pinActual = params.get('pin');
+
+        // ============================================================
+        // UTILIDADES
+        // ============================================================
+        function normalizarTexto(valor) {
+            return String(valor || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+        }
+
+        function limpiarCategoria(valor) {
+            return String(valor || '').replace(/\s+/g, ' ').trim();
+        }
+
+        function esAdulto(categoria, nombre) {
+            const cat = normalizarTexto(categoria);
+            if (/(^|\s)(adultos?|xxx|porno|erotic|erotico)(\s|$)/.test(cat)) return true;
+
+            // En listas viejas la categoría no siempre existe: se usa el nombre,
+            // pero "Adult Swim" es un canal familiar y no debe bloquearse.
+            const nom = normalizarTexto(nombre);
+            if (nom.includes('adult swim')) return false;
+            return /(^|\s)(xxx|porno|erotic|erotico|playboy|brazzers|hustler|sextreme|penthouse|dorcel)(\s|$)/.test(nom);
+        }
+
+        function esRadio(categoria, url) {
+            const texto = normalizarTexto(categoria);
+            if (texto.includes('radio')) return true;
+            if (/\.(aac|mp3|ogg|m4a)(\?|$)/i.test(url)) return true;
+            if (/livestream-redirect|icecast|\/stream(?:\/|\?|$)/i.test(url)) return true;
+            return false;
+        }
+
+        // Rutas relativas del CDN cvatt/flow. Sus segmentos exigen la
+        // cabecera X-Flow-Origin, que el navegador no puede enviar sin un
+        // preflight que el CDN rechaza: solo funcionan dentro de la extensión.
+        function esCvattRelativo(url) {
+            // Algunas entradas del catálogo vienen sin el prefijo /live/.
+            // También se acepta la carpeta out/v1 que usa oxizakre.json.
+            return /^\/(?:(?:live\/)?c\deds\/|out\/v1\/)/i.test(String(url || '').trim());
+        }
+
+        // jmp2.uk redirige a Pluto TV y el salto intermedio no manda CORS.
+        function esPluto(url) {
+            return /^(?:https?:)?\/\/(?:www\.)?jmp2\.uk\//i.test(String(url || '').trim());
+        }
+
+        // Hosts que no pueden leerse desde la página por CORS:
+        //  - Twitch/TRT (tvar.io, ttvnw.net): sin Access-Control-Allow-Origin.
+        //  - Telus (cdn.avp.telus.net): el MPD redirige a un CDN sin CORS.
+        //  - MediaTailor (DSPORTS URUGUAY): los segmentos salen de vrioott.com sin CORS.
+        function esSinCors(url) {
+            const u = String(url || '').trim();
+            if (/^(?:https?:)?\/\/(?:[^/]+\.)?(?:tvar\.io|ttvnw\.net)\//i.test(u)) return true;
+            if (/^(?:https?:)?\/\/(?:[^/]+\.)*cdn\.avp\.telus\.net\//i.test(u)) return true;
+            return /^(?:https?:)?\/\/(?:[^/]+\.)*(?:mediatailor\.us-east-1\.amazonaws\.com|vrioott\.com)\//i.test(u);
+        }
+
+        function requiereExtension(canal) {
+            if (!canal) return false;
+            return esCvattRelativo(canal.g) || esPluto(canal.g) || esSinCors(canal.g);
+        }
+
+        function esUrlHttp(url) {
+            return /^https?:\/\//i.test(String(url || ''));
+        }
+
+        function esUrlAbsoluta(url) {
+            return /^(?:https?:|chrome-extension:)/i.test(String(url || ''));
+        }
+
+        function claveHex(valor) {
+            const s = String(valor || '').trim();
+            if (/^[0-9a-f]{32}$/i.test(s)) return s.toLowerCase();
+            try {
+                const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+                const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+                if (bin.length !== 16) return null;
+                let hex = '';
+                for (let i = 0; i < bin.length; i++) hex += bin.charCodeAt(i).toString(16).padStart(2, '0');
+                return hex;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function datosClearKey(drm) {
+            const m = String(drm || '').match(/kid\s*:\s*([^,\s]+)\s*,\s*k\s*:\s*([^,\s]+)/i);
+            if (!m) return null;
+            const kid = claveHex(m[1]);
+            const key = claveHex(m[2]);
+            if (!kid || !key) return null;
+            return { kid, key };
+        }
+
+        function clavesExtension(drm) {
+            const k = datosClearKey(drm);
+            if (!k) return '';
+            return btoa('"' + k.kid + '":"' + k.key + '"');
+        }
+
+        function b64utf8(texto) {
+            try {
+                const bytes = new TextEncoder().encode(String(texto));
+                let bin = '';
+                for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+                return btoa(bin);
+            } catch (e) {
+                return btoa(String(texto));
+            }
+        }
+
+        function headerProhibido(nombre) {
+            // El navegador no permite fijar estas cabeceras y, además,
+            // X-Flow-Origin dispara un preflight que los CDN de cvatt
+            // rechazan. La extensión sí puede mandarlas.
+            return /^(origin|referer|user-agent|sec-fetch-.*|host|cookie|content-length|connection|x-requested-with|x-flow-origin)$/i.test(nombre);
+        }
+
+        function aplicarHeadersXhr(xhr, headers) {
+            if (!headers || typeof headers !== 'object') return;
+            Object.keys(headers).forEach((k) => {
+                if (!k || headerProhibido(k)) return;
+                try { xhr.setRequestHeader(k, String(headers[k])); } catch (e) {}
+            });
+        }
+
+        function aplicarHeadersShaka(request, headers) {
+            if (!headers || typeof headers !== 'object') return;
+            Object.keys(headers).forEach((k) => {
+                if (!k || headerProhibido(k)) return;
+                try { request.headers[k] = String(headers[k]); } catch (e) {}
+            });
+        }
+
+        function primeroExitoso(promesas) {
+            return new Promise((resolve, reject) => {
+                let pendientes = promesas.length;
+                const errores = [];
+                if (!pendientes) {
+                    reject(new Error('No hay fuentes para intentar.'));
+                    return;
+                }
+                promesas.forEach((p, i) => {
+                    Promise.resolve(p).then(resolve).catch((e) => {
+                        errores[i] = e && e.message ? e.message : String(e);
+                        pendientes--;
+                        if (pendientes === 0) {
+                            reject(new Error('No se pudo descargar la lista. ' + errores.filter(Boolean).slice(0, 2).join(' · ')));
+                        }
+                    });
+                });
+            });
+        }
+
+        // ============================================================
+        // CARGA DE DATOS (PASTEBIN / URL / ARCHIVO)
+        // ============================================================
+        // Acepta un ID de Pastebin, un enlace de Pastebin (normal, raw,
+        // dl o embed_js) o cualquier URL directa a un JSON/JS.
+        function decodificarUrl(valor) {
+            const v = String(valor || '').trim();
+            if (!v) return '';
+            // Si pegaron la URL codificada (https%3A%2F%2F...), la decodificamos.
+            if (!/^[a-z][a-z0-9+.-]*:/i.test(v) && /%3a|%2f/i.test(v)) {
+                try { return decodeURIComponent(v); } catch (e) {}
+            }
+            return v;
+        }
+
+        function normalizarPaste(valor) {
+            let v = decodificarUrl(valor);
+            if (!v) return null;
+
+            if (v.startsWith('//')) v = 'https:' + v;
+
+            if (/^https?:\/\//i.test(v)) {
+                const m = v.match(/pastebin\.com\/(?:raw|dl|embed_js)\/([A-Za-z0-9]+)/i)
+                    || v.match(/pastebin\.com\/([A-Za-z0-9]+)/i);
+                if (m) {
+                    // Guardamos id y URL raw: así se intenta la descarga
+                    // directa y, si Pastebin no manda CORS, los espejos.
+                    return { id: m[1], url: 'https://pastebin.com/raw/' + m[1] };
+                }
+                return { url: v };
+            }
+
+            if (/^[A-Za-z0-9_-]{4,}$/.test(v)) {
+                return { id: v, url: 'https://pastebin.com/raw/' + v };
+            }
+
+            // Cualquier otra ruta con pinta de archivo se intenta como URL.
+            if (/[\/.]/.test(v)) return { url: v };
+            return null;
+        }
+
+        function urlDatos() {
+            const p = new URLSearchParams(location.search);
+
+            // Permite pegar la URL completa como único parámetro:
+            //   patito.html?https://sitio.com/lista.json
+            const consulta = String(location.search || '').replace(/^\?/, '');
+            if (consulta && /^(?:https?:)?\/\//i.test(decodificarUrl(consulta))) {
+                return normalizarPaste(consulta);
+            }
+
+            // ?data=URL | ?url=URL | ?json=URL | ?lista=URL
+            const directa = p.get('data') || p.get('url') || p.get('json') || p.get('lista');
+            if (directa) return normalizarPaste(directa) || { url: decodificarUrl(directa) };
+
+            // ?paste=ID | ?paste=https://... | ?id=...
+            let paste = p.get('paste') || p.get('id');
+            if (!paste) {
+                const hash = new URLSearchParams(String(location.hash || '').replace(/^#/, ''));
+                paste = hash.get('paste') || hash.get('id') || hash.get('url') || hash.get('data');
+            }
+            if (!paste) {
+                try {
+                    const guardada = localStorage.getItem(LS_URL);
+                    if (guardada) return normalizarPaste(guardada) || { url: guardada };
+                    const guardado = localStorage.getItem(LS_PASTE);
+                    if (guardado) paste = guardado;
+                } catch (e) {}
+            }
+            if (!paste && PASTEBIN_ID && !/PEGA_?AQUI|TU_?ID/i.test(PASTEBIN_ID)) paste = PASTEBIN_ID;
+            if (!paste) return null;
+            return normalizarPaste(paste) || { url: decodificarUrl(paste) };
+        }
+
+        function fetchTexto(url, ms) {
+            return new Promise((resolve, reject) => {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), ms || 18000);
+                fetch(url, {
+                    signal: ctrl.signal,
+                    cache: 'no-store',
+                    credentials: 'omit',
+                    mode: 'cors'
+                }).then((r) => {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.text();
+                }).then((txt) => {
+                    if (!txt || txt.trim().length < 30) throw new Error('respuesta vacía');
+                    resolve(txt);
+                }).catch(reject).finally(() => clearTimeout(timer));
+            });
+        }
+
+        // Algunos catálogos traen saltos de línea o tabs literales dentro de
+        // una cadena JSON. Los escapamos para que JSON.parse pueda leerlos.
+        function escaparControlesJson(texto) {
+            let salida = '';
+            let enCadena = false;
+            let escapado = false;
+            for (let i = 0; i < texto.length; i++) {
+                const ch = texto[i];
+                if (enCadena) {
+                    if (escapado) {
+                        salida += ch;
+                        escapado = false;
+                    } else if (ch === '\\') {
+                        salida += ch;
+                        escapado = true;
+                    } else if (ch === '"') {
+                        salida += ch;
+                        enCadena = false;
+                    } else if (ch === '\n') {
+                        salida += '\\n';
+                    } else if (ch === '\r') {
+                        salida += '\\r';
+                    } else if (ch === '\t') {
+                        salida += '\\t';
+                    } else if (ch.charCodeAt(0) < 32) {
+                        salida += '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0');
+                    } else {
+                        salida += ch;
+                    }
+                } else {
+                    if (ch === '"') enCadena = true;
+                    salida += ch;
+                }
+            }
+            return salida;
+        }
+
+        // Acepta JSON estricto, JSON con pequeños errores y objetos JavaScript
+        // del estilo window.__TV_DATA__ = { ... };
+        function parsearTexto(txt) {
+            let t = String(txt || '').replace(/^\uFEFF/, '').trim();
+            if (!t) return null;
+
+            // Metadatos que agrega r.jina.ai a las respuestas.
+            const mc = t.search(/^Markdown Content:\s*$/im);
+            if (mc >= 0) {
+                t = t.slice(mc).replace(/^Markdown Content:\s*/i, '').trim();
+            }
+
+            // Envoltura window.__TV_DATA__ = ... (puede estar precedida por
+            // una cabecera con ejemplos que incluyen llaves).
+            const asignacion = t.match(/(?:^|\n)\s*(?:window\.)?__TV_DATA__\s*=\s*/i);
+            if (asignacion) t = t.slice(asignacion.index + asignacion[0].length);
+            t = t.trim();
+
+            // Quita comentarios iniciales: la cabecera de oxizakre.json trae
+            // ejemplos con { } que antes confundían al recorte.
+            while (t) {
+                if (t.startsWith('/*')) {
+                    const fin = t.indexOf('*/');
+                    if (fin === -1) break;
+                    t = t.slice(fin + 2).trimStart();
+                    continue;
+                }
+                if (t.startsWith('//')) {
+                    const fin = t.indexOf('\n');
+                    t = fin === -1 ? '' : t.slice(fin + 1).trimStart();
+                    continue;
+                }
+                break;
+            }
+
+            // Quita punto y coma / espacios finales.
+            t = t.replace(/[\s;]+$/, '');
+
+            // Recortar desde el primer objeto/array hasta el último cierre.
+            const iniObj = t.indexOf('{');
+            const iniArr = t.indexOf('[');
+            let ini = -1;
+            if (iniObj === -1) ini = iniArr;
+            else if (iniArr === -1) ini = iniObj;
+            else ini = Math.min(iniObj, iniArr);
+
+            if (ini > 0) {
+                const finObj = t.lastIndexOf('}');
+                const finArr = t.lastIndexOf(']');
+                const fin = Math.max(finObj, finArr);
+                if (fin > ini) t = t.slice(ini, fin + 1);
+            }
+
+            try { return JSON.parse(t); } catch (e) {}
+
+            // Reparaciones para catálogos con pequeñas erratas.
+            const reparado = escaparControlesJson(
+                t.replace(/("(?:streams|categories)"\s*:\s*\d+)\s*"/g, '$1')
+            ).replace(/,\s*([}\]])/g, '$1');
+
+            try { return JSON.parse(reparado); } catch (e) {}
+
+            // Objeto JavaScript (claves sin comillas, comillas simples, comentarios).
+            try { return Function('"use strict";return (' + t + ')')(); } catch (e) {}
+            try { return Function('"use strict";return (' + reparado + ')')(); } catch (e) {}
+
+            return null;
+        }
+
+        // Convierte las claves ClearKey del formato de oxizakre.json
+        // ("ck": base64 de "kid":"key") al formato que usa patito.html.
+        function drmDesdeCk(ck) {
+            try {
+                const texto = atob(String(ck || '').replace(/-/g, '+').replace(/_/g, '/'));
+                const mapa = JSON.parse('{' + texto + '}');
+                const kid = Object.keys(mapa)[0];
+                const key = kid ? mapa[kid] : '';
+                if (kid && key) return 'kid:' + kid + ',k:' + key;
+            } catch (e) {}
+            return '';
+        }
+
+        // Cabeceras que exige el CDN cvatt/flow para las rutas SA_Live_dash_enc
+        // (las mismas que usa oxizakre.html). Sin Origin/Referer de flow.com.ar
+        // los segmentos responden HTTP 403.
+        const HEADERS_CVATT = {
+            origin: 'https://portal.app.flow.com.ar',
+            referer: 'https://portal.app.flow.com.ar/'
+        };
+
+        // Resuelve los canales "cv:<id>" de oxizakre.json usando CVATT_CFG.
+        function resolverCanalOxizakre(s, cfgCvatt) {
+            if (!s || typeof s !== 'object') return s;
+            const valor = String(s.g || s.url || '').trim();
+            if (!valor) return s;
+
+            let id = '';
+            if (/^cv:/i.test(valor)) id = valor.slice(3).trim();
+            else {
+                const m = valor.match(/cvatt\.php\?get=([^&#]+)/i);
+                if (m) {
+                    try { id = decodeURIComponent(m[1]); } catch (e) { id = m[1]; }
+                } else if (cfgCvatt[valor]) {
+                    id = valor;
+                }
+            }
+
+            const cfg = id ? cfgCvatt[id] : null;
+            if (!cfg || !cfg.canal) return s;
+
+            const eds = Number(cfg.eds);
+            if (!isFinite(eds)) return s;
+
+            const canal = String(cfg.canal).trim();
+            const ruta = cfg.out ? 'out/v1' : ('live/c' + eds + 'eds');
+            const drm = drmDesdeCk(cfg.ck);
+            return Object.assign({}, s, {
+                url: '/' + ruta + '/' + encodeURIComponent(canal) + '/SA_Live_dash_enc/' + encodeURIComponent(canal) + '.mpd',
+                type: s.type || (drm ? 'CLEARKEY' : ''),
+                drm_license_uri: s.drm_license_uri || s.drm || drm,
+                headers: (s.headers && typeof s.headers === 'object') ? s.headers : Object.assign({}, HEADERS_CVATT)
+            });
+        }
+
+        function normalizarDatos(datos) {
+            const salida = [];
+            const vistos = new Set();
+
+            function agregar(s, categoria) {
+                if (!s || typeof s !== 'object') return;
+                let url = String(s.url || s.g || '').trim();
+                if (!url) return;
+                if (url.startsWith('//')) url = 'https:' + url;
+
+                const nombre = String(s.name || s.n || 'Canal').replace(/\s+/g, ' ').trim() || 'Canal';
+                const catGrupo = limpiarCategoria(categoria || s.categoria || s.c || '') || 'Otros';
+                const catSample = limpiarCategoria(s.categoria || s.c || '');
+                const icono = String(s.icono || s.i || '').trim();
+                const tipo = String(s.type || '').toUpperCase();
+                const drm = String(s.drm_license_uri || s.drm || '').trim();
+                const headers = (s.headers && typeof s.headers === 'object') ? s.headers : null;
+
+                // Evita duplicados exactos (mismo nombre + misma URL + misma categoría).
+                const firma = nombre + '\u0000' + url + '\u0000' + catGrupo;
+                if (vistos.has(firma)) return;
+                vistos.add(firma);
+
+                const adulto = esAdulto(catGrupo + ' ' + catSample, nombre);
+                const urlSinQuery = url;
+
+                salida.push({
+                    n: nombre,
+                    g: url,
+                    i: icono,
+                    cat: catGrupo,
+                    tipo: tipo,
+                    drm: drm,
+                    headers: headers,
+                    idx: salida.length,
+                    adult: adulto,
+                    radio: esRadio(catGrupo + ' ' + catSample, urlSinQuery) && !/\.(m3u8|mpd)(?:$|[?#])/i.test(urlSinQuery),
+                    pin: s.pin || '',
+                    unlockedName: s.unlockedName || '',
+                    unlockedIcon: s.unlockedIcon || ''
+                });
+            }
+
+            if (datos && Array.isArray(datos.categories)) {
+                datos.categories.forEach((cat) => {
+                    const nombreCat = cat && cat.name ? cat.name : '';
+                    const muestras = (cat && cat.samples) || [];
+                    muestras.forEach((s) => agregar(s, nombreCat));
+                });
+            } else if (datos && Array.isArray(datos.canales)) {
+                const cfgCvatt = (datos.CVATT_CFG && typeof datos.CVATT_CFG === 'object') ? datos.CVATT_CFG : {};
+                datos.canales.forEach((s) => {
+                    const resuelto = resolverCanalOxizakre(s, cfgCvatt);
+                    agregar(resuelto, (resuelto && (resuelto.c || resuelto.categoria)) || '');
+                });
+            } else if (Array.isArray(datos)) {
+                datos.forEach((s) => agregar(s, s && (s.categoria || s.c)));
+            }
+
+            return salida;
+        }
+
+        function candidatosProxy(url) {
+            const enc = encodeURIComponent(url);
+            return [
+                'https://r.jina.ai/' + url,
+                'https://api.allorigins.win/raw?url=' + enc,
+                'https://corsproxy.io/?url=' + enc,
+                'https://api.codetabs.com/v1/proxy?quest=' + enc
+            ];
+        }
+
+        async function intentarTexto(url, ms) {
+            const txt = await fetchTexto(url, ms);
+            const datos = parsearTexto(txt);
+            if (!datos) throw new Error('formato no reconocido');
+            return datos;
+        }
+
+        function cargarScriptDatos(url) {
+            return new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = url + (url.includes('?') ? '&' : '?') + 'v=' + Date.now();
+                s.onload = () => resolve();
+                s.onerror = () => reject(new Error('No se pudo cargar el script de canales.'));
+                document.head.appendChild(s);
+                setTimeout(() => reject(new Error('La descarga del script tardó demasiado.')), 20000);
+            });
+        }
+
+        async function cargarFuente(fuente, onStatus) {
+            if (!fuente) throw new Error('No hay una lista configurada.');
+
+            // URLs directas a probar. Para Pastebin se incluyen las
+            // variantes raw y dl; para el resto, la URL tal cual.
+            const directas = [];
+            if (fuente.url) directas.push(fuente.url);
+            if (fuente.id) {
+                directas.push('https://pastebin.com/raw/' + fuente.id);
+                directas.push('https://pastebin.com/dl/' + fuente.id);
+            }
+            const unicas = Array.from(new Set(directas.filter(Boolean)));
+
+            // 1) Descarga directa (funciona con hosts que permiten CORS o
+            //    con el mismo origen, por ejemplo ?data=playtv_catalog_latest.json).
+            for (const url of unicas) {
+                if (onStatus) onStatus('Descargando la lista…');
+                try {
+                    return await intentarTexto(url, 15000);
+                } catch (e) {
+                    console.warn('Descarga directa fallida (' + url + '):', e.message);
+                }
+            }
+
+            // 2) Espejos con CORS (Pastebin no envía cabeceras CORS).
+            let objetivos = [];
+            for (const url of unicas) {
+                // Solo agregamos cache-buster a Pastebin: en URLs firmadas
+                // (tokens, archive.org, etc.) un parámetro extra puede romperlas.
+                const objetivo = /pastebin\.com\/raw\//i.test(url)
+                    ? url + (url.includes('?') ? '&' : '?') + 'patito=' + Date.now()
+                    : url;
+                objetivos = objetivos.concat(candidatosProxy(objetivo));
+            }
+            objetivos = Array.from(new Set(objetivos));
+
+            if (objetivos.length) {
+                if (onStatus) onStatus('Probando espejos CORS…');
+                try {
+                    return await primeroExitoso(objetivos.map((u) => intentarTexto(u, 25000)));
+                } catch (e) {
+                    console.warn('Espejos CORS fallidos:', e.message);
+                }
+            }
+
+            // 3) Script clásico (útil para archivos .js alojados sin CORS).
+            for (const url of unicas) {
+                if (!/\.js(?:$|[?#])/i.test(url)) continue;
+                if (onStatus) onStatus('Probando carga por script…');
+                try {
+                    await cargarScriptDatos(url);
+                    const directo = window.__TV_DATA__ || window.__PATITO_DATA__;
+                    if (directo) return directo;
+                } catch (e) {
+                    console.warn('Carga por script fallida (' + url + '):', e.message);
+                }
+            }
+
+            throw new Error('No se pudo descargar la lista. Verificá que el enlace sea público y accesible (archive.org, Pastebin/raw, GitHub, etc.).');
+        }
+
+        function iniciarConDatos(datos, fuente) {
+            const lista = normalizarDatos(datos);
+            if (!lista.length) throw new Error('La lista no contiene canales válidos.');
+
+            canales = lista;
+            fuenteActual = fuente || null;
+
+            if (fuente) {
+                try {
+                    if (fuente.id) {
+                        localStorage.setItem(LS_PASTE, fuente.id);
+                        localStorage.removeItem(LS_URL);
+                    } else if (fuente.url) {
+                        localStorage.setItem(LS_URL, fuente.url);
+                        localStorage.removeItem(LS_PASTE);
+                    }
+                } catch (e) {}
+            }
+
+            renderCanales();
+            document.getElementById('boot-overlay').style.display = 'none';
+
+            // La grilla de programación se carga aparte; si falla, no afecta la reproducción.
+            iniciarEpg();
+
+            // Precalienta la detección de la extensión y el token cvatt.
+            chequearExtension().then((ok) => {
+                if (ok) tokenCvatt();
+            });
+        }
+
+        // ============================================================
+        // RENDER DEL SIDEBAR
+        // ============================================================
+        function contarCategorias(lista) {
+            const counts = {};
+            const adultos = new Set();
+            lista.forEach((c) => {
+                counts[c.cat] = (counts[c.cat] || 0) + 1;
+                if (c.adult) adultos.add(c.cat);
+            });
+            return { counts, adultos };
+        }
+
+        function crearGrupo(nombre, adulto) {
+            const grupo = document.createElement('div');
+            grupo.className = 'grupo' + (adulto ? ' grupo-adulto' : '');
+            grupo.dataset.categoria = nombre;
+            return grupo;
+        }
+
+        function crearCanal(c) {
+            const a = document.createElement('a');
+            a.className = 'canal';
+            a.href = '#';
+            a.dataset.busqueda = normalizarTexto(c.n + ' ' + c.cat + ' ' + (c.tipo || ''));
+            a.title = c.n + (c.drm ? ' · ClearKey' : '');
+            a.dataset.titleBase = a.title;
+            if (c.adult) a.classList.add('hidden', 'adult-card');
+            a.addEventListener('click', (e) => {
+                e.preventDefault();
+                abrirCanal(a, c);
+            });
+
+            const logoBox = document.createElement('div');
+            logoBox.className = 'logo-container';
+
+            const noLogo = document.createElement('div');
+            noLogo.className = 'no-logo';
+            noLogo.textContent = '📺';
+            noLogo.style.display = c.i ? 'none' : 'flex';
+
+            if (c.i && /^(?:https?:\/\/|data:image\/)/i.test(c.i)) {
+                const img = document.createElement('img');
+                img.className = 'logo';
+                img.alt = '';
+                img.loading = 'lazy';
+                img.decoding = 'async';
+                img.src = c.i;
+                img.addEventListener('error', () => {
+                    img.style.display = 'none';
+                    noLogo.style.display = 'flex';
+                });
+                logoBox.appendChild(img);
+            }
+            logoBox.appendChild(noLogo);
+
+            const texto = document.createElement('div');
+            texto.className = 'canal-text';
+
+            const name = document.createElement('div');
+            name.className = 'name';
+            name.textContent = c.n;
+
+            const now = document.createElement('div');
+            now.className = 'now';
+            now.textContent = c.radio ? 'Radio en vivo' : '';
+            a.dataset.nowBase = now.textContent;
+
+            texto.appendChild(name);
+            texto.appendChild(now);
+            a.appendChild(logoBox);
+            a.appendChild(texto);
+            return a;
+        }
+
+        function renderCanales() {
+            listContainer.innerHTML = '';
+            const { adultos } = contarCategorias(canales);
+            const frag = document.createDocumentFragment();
+
+            let grupoActual = null;
+            let categoriaActual = null;
+
+            canales.forEach((c) => {
+                if (c.cat !== categoriaActual) {
+                    categoriaActual = c.cat;
+                    grupoActual = crearGrupo(c.cat, adultos.has(c.cat));
+                    frag.appendChild(grupoActual);
+                }
+                grupoActual.appendChild(crearCanal(c));
+            });
+
+            listContainer.appendChild(frag);
+
+            const adultosCount = canales.filter((c) => c.adult).length;
+            channelCount.textContent = canales.length + ' canales' + (adultosCount ? ' · ' + adultosCount + ' +18' : '');
+            if (btnAdultos) {
+                btnAdultos.style.display = adultosCount ? 'inline-block' : 'none';
+                btnAdultos.textContent = adultosDesbloqueados ? '🔓 +18' : '🔒 +18';
+            }
+            filtrar();
+        }
+
+        function filtrar() {
+            const q = normalizarTexto(searchInput.value);
+            const grupos = listContainer.querySelectorAll('.grupo');
+            let algunGrupoVisible = false;
+
+            grupos.forEach((grupo) => {
+                const adulto = grupo.classList.contains('grupo-adulto');
+                const bloqueado = adulto && !adultosDesbloqueados;
+                const tarjetas = grupo.querySelectorAll('.canal');
+                let visibles = 0;
+
+                tarjetas.forEach((card) => {
+                    const ok = !bloqueado && (!q || card.dataset.busqueda.includes(q));
+                    card.classList.toggle('hidden', !ok);
+                    if (ok) visibles++;
+                });
+
+                const mostrarGrupo = visibles > 0;
+                grupo.classList.toggle('hidden', !mostrarGrupo);
+                if (mostrarGrupo) algunGrupoVisible = true;
+            });
+
+            noResults.style.display = algunGrupoVisible ? 'none' : 'block';
+        }
+
+        // ============================================================
+        // PIN / ADULTOS
+        // ============================================================
+        function pedirPin(canal, elemento) {
+            pendingAdultCanal = canal || null;
+            pendingAdultElement = elemento || null;
+            pinInput.value = '';
+            pinError.textContent = '';
+            pinModal.style.display = 'flex';
+            setTimeout(() => pinInput.focus(), 100);
+        }
+
+        function cerrarPin() {
+            pinModal.style.display = 'none';
+            pinInput.value = '';
+            pinError.textContent = '';
+            pendingAdultCanal = null;
+            pendingAdultElement = null;
+            try { searchInput.focus(); } catch (e) {}
+        }
+
+        function desbloquearAdultos() {
+            adultosDesbloqueados = true;
+            pinModal.style.display = 'none';
+            pinInput.value = '';
+            pinError.textContent = '';
+
+            if (btnAdultos) {
+                btnAdultos.textContent = '🔓 +18';
+                btnAdultos.title = 'Canales +18 desbloqueados';
+            }
+
+            filtrar();
+
+            if (pendingAdultCanal && pendingAdultElement) {
+                const c = pendingAdultCanal;
+                const el = pendingAdultElement;
+                pendingAdultCanal = null;
+                pendingAdultElement = null;
+                abrirCanalDirecto(el, c);
+            } else {
+                pendingAdultCanal = null;
+                pendingAdultElement = null;
+            }
+        }
+
+        function submitPin() {
+            if (pinInput.value.trim() === String(pinActual)) {
+                desbloquearAdultos();
+            } else {
+                pinError.textContent = 'Código incorrecto.';
+                pinInput.value = '';
+                pinInput.focus();
+            }
+        }
+
+        document.getElementById('pin-submit').addEventListener('click', submitPin);
+        document.getElementById('pin-cancel').addEventListener('click', cerrarPin);
+        pinInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                submitPin();
+            }
+        });
+
+        // ============================================================
+        // EXTENSIÓN / TOKEN CVATT
+        // ============================================================
+        function chequearExtension() {
+            if (extPromesa) return extPromesa;
+            extPromesa = new Promise((resolve) => {
+                const img = new Image();
+                let listo = false;
+                const fin = (ok) => {
+                    if (listo) return;
+                    listo = true;
+                    extInstalada = ok;
+                    resolve(ok);
+                };
+                img.onload = () => fin(true);
+                img.onerror = () => fin(false);
+                setTimeout(() => fin(false), 1800);
+                img.src = 'chrome-extension://' + EXT_IPTV + '/play-on.png';
+            });
+            return extPromesa;
+        }
+
+        function tokenCvattVigente(base) {
+            try {
+                const m = String(base).match(/tok_([A-Za-z0-9_.-]+)/);
+                if (!m) return false;
+                const partes = m[1].split('.');
+                if (partes.length < 2) return false;
+                const b64 = partes[1].replace(/-/g, '+').replace(/_/g, '/');
+                const json = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+                return Number(JSON.parse(json).exp) * 1000 > Date.now() + 60000;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function tokenCvatt() {
+            if (cvattBase && tokenCvattVigente(cvattBase)) return Promise.resolve(cvattBase);
+
+            try {
+                const guardado = JSON.parse(localStorage.getItem(LS_CVATT) || 'null');
+                if (guardado && guardado.base && tokenCvattVigente(guardado.base)) {
+                    cvattBase = guardado.base;
+                    return Promise.resolve(cvattBase);
+                }
+            } catch (e) {}
+
+            if (cvattPromesa) return cvattPromesa;
+
+            // Sin cabeceras extra: el endpoint responde 403 si se manda
+            // X-Flow-Origin y redirige con el token cuando va limpio.
+            cvattPromesa = fetch(CVATT_TOKEN_URL, {
+                cache: 'no-store',
+                redirect: 'follow',
+                credentials: 'omit'
+            }).then((r) => {
+                const m = r.url.match(/(https:\/\/.+?)(?=\/live)/);
+                if (!m) return null;
+                cvattBase = m[1];
+                try { localStorage.setItem(LS_CVATT, JSON.stringify({ base: cvattBase, ts: Date.now() })); } catch (e) {}
+                return cvattBase;
+            }).catch((e) => {
+                console.warn('Token cvatt no disponible:', e.message);
+                return null;
+            }).finally(() => {
+                cvattPromesa = null;
+            });
+
+            return cvattPromesa;
+        }
+
+        // ============================================================
+        // CARGA DE SHAKA
+        // ============================================================
+        function cargarShaka() {
+            if (window.shaka) return Promise.resolve(true);
+            if (shakaListo) return shakaListo;
+
+            const intentar = (i) => new Promise((resolve) => {
+                if (i >= SHAKA_CDN.length) {
+                    resolve(false);
+                    return;
+                }
+                const s = document.createElement('script');
+                s.src = SHAKA_CDN[i];
+                s.onload = () => resolve(!!window.shaka);
+                s.onerror = () => resolve(intentar(i + 1));
+                document.head.appendChild(s);
+                setTimeout(() => resolve(!!window.shaka), 9000);
+            });
+
+            shakaListo = intentar(0).then((ok) => {
+                if (!ok) shakaListo = null;
+                return ok;
+            });
+            return shakaListo;
+        }
+
+        // ============================================================
+        // REPRODUCTORES
+        // ============================================================
+        function limpiarReproductores() {
+            clearTimeout(watchdog);
+            watchdog = null;
+
+            if (playerObj) {
+                try { playerObj.destroy(); } catch (e) {}
+                playerObj = null;
+            }
+            if (shakaPlayer) {
+                try { shakaPlayer.destroy(); } catch (e) {}
+                shakaPlayer = null;
+            }
+            if (shakaVideo && shakaVideo.parentNode) {
+                shakaVideo.parentNode.removeChild(shakaVideo);
+            }
+            shakaVideo = null;
+
+            radioCargada = false;
+            try {
+                radioAudio.pause();
+                radioAudio.removeAttribute('src');
+                radioAudio.load();
+            } catch (e) {}
+            radioUI.classList.remove('visible');
+
+            iframe.style.display = 'none';
+            try { iframe.src = 'about:blank'; } catch (e) {}
+
+            clapprContainer.style.display = 'none';
+            clapprContainer.innerHTML = '';
+
+            ocultarSpinner();
+            ocultarError();
+        }
+
+        function mostrarSpinner(texto) {
+            spinText.textContent = texto || 'Conectando…';
+            spinner.classList.add('visible');
+        }
+
+        function ocultarSpinner() {
+            spinner.classList.remove('visible');
+        }
+
+        function ocultarError() {
+            playerError.classList.remove('visible');
+        }
+
+        function mostrarError(msg, canal) {
+            limpiarReproductores();
+            ocultarSpinner();
+            ultimoCanalError = canal || null;
+            peTitle.textContent = 'No se pudo reproducir' + (canal ? ' ' + canal.n : '');
+            peMsg.textContent = msg || 'El canal no respondió.';
+            peExt.style.display = extInstalada ? 'inline-block' : 'none';
+            peInstall.style.display = extInstalada === false ? 'inline-block' : 'none';
+            playerError.classList.add('visible');
+        }
+
+        async function fallo(canal, t, msg) {
+            if (t !== turno) return;
+
+            // Si el medio ya está reproduciendo, el "error" era de un
+            // segmento/representación secundaria: no cortamos la señal.
+            const enCurso = clapprContainer.querySelector('video');
+            if (enCurso && enCurso.readyState >= 2 && !enCurso.paused && enCurso.currentTime > 0.2) {
+                ocultarSpinner();
+                return;
+            }
+
+            // Primer fallo: si la extensión está instalada, se intenta con ella.
+            if (!canal._extFallback) {
+                const ok = await chequearExtension();
+                if (t !== turno) return;
+                if (ok) {
+                    canal._extFallback = true;
+                    mostrarSpinner('Reintentando con la extensión…');
+                    abrirExtension(canal, t);
+                    return;
+                }
+            }
+
+            mostrarError(msg, canal);
+        }
+
+        function aplicarHeadersExtension(headers) {
+            if (!headers || typeof headers !== 'object') return '';
+            const limpio = {};
+            Object.keys(headers).forEach((k) => {
+                if (!k || /^sec-fetch-/i.test(k)) return;
+                limpio[k] = String(headers[k]);
+            });
+            return Object.keys(limpio).length ? b64utf8(JSON.stringify(limpio)) : '';
+        }
+
+        function urlExtension(url, canal) {
+            const partes = [];
+            const ck = clavesExtension(canal.drm);
+            if (ck) partes.push('ck=' + encodeURIComponent(ck));
+
+            const headers = aplicarHeadersExtension(canal.headers);
+            if (headers) partes.push('headers=' + encodeURIComponent(headers));
+
+            let extUrl = 'chrome-extension://' + EXT_IPTV + '/pages/player.html#' + url;
+            if (partes.length) extUrl += (url.includes('?') ? '&' : '?') + partes.join('&');
+            return extUrl;
+        }
+
+        async function abrirExtension(canal, t) {
+            let url = canal.g;
+
+            // Primero comprobamos la extensión: si no está, no gastamos
+            // tiempo pidiendo el token del CDN.
+            const ok = await chequearExtension();
+            if (t !== turno) return;
+            if (!ok) {
+                mostrarError('Este canal se reproduce con la extensión "MPD · M3U8 · IPTV Player": envía las cabeceras necesarias y evita el bloqueo CORS del CDN. Instalala y volvé a intentar.', canal);
+                return;
+            }
+
+            if (/^\//.test(url)) {
+                mostrarSpinner('Obteniendo token del CDN…');
+                const base = await tokenCvatt();
+                if (t !== turno) return;
+                if (!base) {
+                    mostrarError('No se pudo obtener el token del CDN cvatt/flow. Probá de nuevo o instalá la extensión.', canal);
+                    return;
+                }
+                url = base + url;
+            }
+
+            limpiarReproductores();
+            iframe.removeAttribute('sandbox');
+            iframe.src = urlExtension(url, canal);
+            iframe.style.display = 'block';
+
+            document.body.classList.add('playing');
+            mostrarBanner(canal);
+        }
+
+        function abrirRadio(canal, t) {
+            radioUI.classList.add('visible');
+            iframe.style.display = 'none';
+            clapprContainer.style.display = 'none';
+
+            if (canal.i && /^(?:https?:\/\/|data:image\/)/i.test(canal.i)) {
+                radioLogo.src = canal.i;
+                radioLogo.style.display = 'block';
+            } else {
+                radioLogo.removeAttribute('src');
+                radioLogo.style.display = 'none';
+            }
+            radioName.textContent = canal.n;
+            radioCat.textContent = 'Radio en vivo';
+
+            radioCargada = true;
+            radioAudio.src = canal.g;
+            radioAudio.volume = 1;
+
+            const alFallar = () => {
+                if (t !== turno || !radioCargada) return;
+                radioCargada = false;
+                fallo(canal, t, 'La radio no respondió o el formato no es compatible.');
+            };
+            radioAudio.onerror = alFallar;
+
+            radioAudio.play().then(() => {
+                if (t === turno) ocultarSpinner();
+            }).catch(() => {
+                // El navegador puede exigir un segundo clic para reproducir.
+                if (t === turno) ocultarSpinner();
+            });
+        }
+
+        function abrirHls(canal, t) {
+            clapprContainer.style.display = 'block';
+            iframe.style.display = 'none';
+
+            let arranco = false;
+            let falloProgramado = false;
+
+            try {
+                playerObj = new Clappr.Player({
+                    source: canal.g,
+                    mimeType: 'application/x-mpegURL',
+                    parentId: '#clappr-player',
+                    width: '100%',
+                    height: '100%',
+                    autoPlay: true,
+                    mute: false,
+                    volume: 100,
+                    hideVolumeBar: true,
+                    playback: {
+                        hlsjsConfig: {
+                            xhrSetup: (xhr) => aplicarHeadersXhr(xhr, canal.headers)
+                        }
+                    }
+                });
+            } catch (e) {
+                fallo(canal, t, 'No se pudo iniciar el reproductor HLS.');
+                return;
+            }
+
+            const enCurso = () => {
+                const v = clapprContainer.querySelector('video');
+                return !!(v && v.readyState >= 2 && !v.paused && v.currentTime > 0.2);
+            };
+
+            const programarFallo = () => {
+                if (falloProgramado || arranco || t !== turno) return;
+                falloProgramado = true;
+                setTimeout(() => {
+                    if (t !== turno || arranco) return;
+                    if (enCurso()) {
+                        arranco = true;
+                        ocultarSpinner();
+                        return;
+                    }
+                    fallo(canal, t, 'El canal HLS no respondió. Puede requerir cabeceras especiales o la extensión.');
+                }, 2000);
+            };
+
+            try {
+                playerObj.on(Clappr.Events.PLAYER_PLAY, () => {
+                    if (t !== turno) return;
+                    arranco = true;
+                    ocultarSpinner();
+                });
+                playerObj.on(Clappr.Events.PLAYER_ERROR, programarFallo);
+                playerObj.on(Clappr.Events.PLAYBACK_ERROR, programarFallo);
+            } catch (e) {}
+
+            watchdog = setTimeout(() => {
+                if (t === turno && !arranco && !enCurso()) {
+                    fallo(canal, t, 'El canal tardó demasiado en responder. Verificá tu conexión o probá con la extensión.');
+                }
+            }, 18000);
+        }
+
+        async function abrirDash(canal, t) {
+            let mpd = canal.g;
+
+            if (/^\//.test(mpd)) {
+                mostrarSpinner('Obteniendo token del CDN…');
+                const base = await tokenCvatt();
+                if (t !== turno) return;
+                if (!base) {
+                    fallo(canal, t, 'No se pudo obtener el token del CDN cvatt/flow.');
+                    return;
+                }
+                mpd = base + mpd;
+            }
+
+            mostrarSpinner('Cargando reproductor DASH…');
+            const ok = await cargarShaka();
+            if (t !== turno) return;
+            if (!ok || !window.shaka || !window.shaka.Player.isBrowserSupported()) {
+                fallo(canal, t, 'Este navegador no soporta DASH/ClearKey. Probá con la extensión.');
+                return;
+            }
+
+            window.shaka.polyfill.installAll();
+
+            const video = document.createElement('video');
+            video.id = 'dash-video';
+            video.controls = true;
+            video.autoplay = true;
+            video.setAttribute('playsinline', '');
+            video.style.cssText = 'width:100%;height:100%;background:#000;object-fit:contain';
+            clapprContainer.innerHTML = '';
+            clapprContainer.appendChild(video);
+            clapprContainer.style.display = 'block';
+            iframe.style.display = 'none';
+
+            shakaVideo = video;
+            const player = new window.shaka.Player();
+            shakaPlayer = player;
+
+            let arranco = false;
+            video.addEventListener('playing', () => {
+                if (t !== turno) return;
+                arranco = true;
+                ocultarSpinner();
+            });
+
+            try {
+                await player.attach(video);
+                if (t !== turno) return;
+
+                const cfg = {
+                    manifest: { dash: { ignoreMinBufferTime: true } },
+                    streaming: { bufferingGoal: 10, rebufferingGoal: 2 }
+                };
+
+                const claves = datosClearKey(canal.drm);
+                if (claves) {
+                    cfg.drm = {
+                        clearKeys: { [claves.kid]: claves.key },
+                        preferredKeySystems: ['org.w3.clearkey']
+                    };
+                }
+
+                player.configure(cfg);
+
+                if (canal.headers) {
+                    player.getNetworkingEngine().registerRequestFilter((type, request) => {
+                        aplicarHeadersShaka(request, canal.headers);
+                    });
+                }
+
+                player.addEventListener('error', () => {
+                    if (t === turno && !arranco) {
+                        setTimeout(() => {
+                            if (t !== turno || arranco) return;
+                            if (video.readyState >= 2 && !video.paused) {
+                                arranco = true;
+                                ocultarSpinner();
+                                return;
+                            }
+                            fallo(canal, t, 'El canal DASH no respondió. Puede requerir cabeceras especiales o la extensión.');
+                        }, 1500);
+                    }
+                });
+
+                video.addEventListener('canplay', () => {
+                    if (t === turno) ocultarSpinner();
+                }, { once: true });
+
+                await player.load(mpd);
+                if (t !== turno) return;
+
+                try { await video.play(); } catch (e) {}
+            } catch (e) {
+                if (t === turno) fallo(canal, t, 'No se pudo reproducir el canal DASH/ClearKey.');
+            }
+        }
+
+        function abrirGenerico(canal, t) {
+            iframe.removeAttribute('sandbox');
+            iframe.src = canal.g;
+            iframe.style.display = 'block';
+            clapprContainer.style.display = 'none';
+            ocultarSpinner();
+        }
+
+        // ============================================================
+        // EPG (grilla de programación)
+        // ============================================================
+        function urlEpg() {
+            const p = new URLSearchParams(location.search);
+            const raw = p.get('epg');
+            if (!raw) return EPG_JSON_URL;
+            const normalizado = normalizarPaste(raw);
+            if (!normalizado) return raw;
+            if (normalizado.id) return 'https://pastebin.com/raw/' + normalizado.id;
+            return normalizado.url;
+        }
+
+        // Normaliza nombres para emparejar el EPG con el catálogo:
+        // minúsculas, sin acentos ni signos, espacios simples.
+        function nombreEpg(texto) {
+            return normalizarTexto(texto).replace(/[^a-z0-9]+/g, ' ').trim();
+        }
+
+        function sinHd(texto) {
+            return texto.replace(/\b(?:hd|fhd|uhd|4k|sd|full)\b/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+
+        function indexarEpg() {
+            EPG_POR_NOMBRE = Object.create(null);
+            EPG_POR_NOMBRE_SIN_HD = Object.create(null);
+            Object.keys(EPG).forEach((nombre) => {
+                const n = nombreEpg(nombre);
+                const cfg = EPG[nombre];
+                if (!EPG_POR_NOMBRE[n]) EPG_POR_NOMBRE[n] = [];
+                EPG_POR_NOMBRE[n].push(cfg);
+                const nh = sinHd(n);
+                if (!EPG_POR_NOMBRE_SIN_HD[nh]) EPG_POR_NOMBRE_SIN_HD[nh] = [];
+                EPG_POR_NOMBRE_SIN_HD[nh].push(cfg);
+            });
+        }
+
+        function cfgEpg(nombre) {
+            if (!nombre) return null;
+            if (EPG[nombre]) return EPG[nombre];
+            const n = nombreEpg(nombre);
+            const exactos = EPG_POR_NOMBRE[n];
+            if (exactos && exactos.length === 1) return exactos[0];
+            const sin = EPG_POR_NOMBRE_SIN_HD[sinHd(n)];
+            if (sin && sin.length === 1) return sin[0];
+            return null;
+        }
+
+        function aplicarEpg(datos) {
+            if (!datos || !datos.canales) return false;
+            EPG = datos.canales;
+            indexarEpg();
+            actualizarEpgUI();
+            iniciarRelojEpg();
+            return true;
+        }
+
+        async function cargarEpgJson(url) {
+            try {
+                const sep = url.includes('?') ? '&' : '?';
+                const r = await fetch(url + sep + 'v=' + Date.now(), {
+                    cache: 'no-store',
+                    credentials: 'omit'
+                });
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                const texto = (await r.text())
+                    .replace(/^\s*window\.__TV_EPG__\s*=\s*/, '')
+                    .replace(/;\s*$/, '')
+                    .trim();
+                if (!aplicarEpg(JSON.parse(texto))) throw new Error('sin canales');
+                return true;
+            } catch (e) {
+                // El EPG es opcional: si falla, los canales siguen funcionando.
+                console.warn('EPG no disponible:', e.message);
+                return false;
+            }
+        }
+
+        function iniciarEpg() {
+            const url = urlEpg();
+            if (!url) return;
+            cargarEpgJson(url);
+            clearInterval(epgRemotoTimer);
+            epgRemotoTimer = setInterval(() => cargarEpgJson(url), 60 * 60 * 1000);
+        }
+
+        function programaActual(lista, ahora) {
+            if (!Array.isArray(lista)) return null;
+            for (let i = 0; i < lista.length; i++) {
+                const p = lista[i];
+                if (p[0] <= ahora && (p[1] == null || p[1] > ahora)) {
+                    return { actual: p, siguiente: lista[i + 1] || null };
+                }
+            }
+            return null;
+        }
+
+        function hhmm(epoch) {
+            return new Date(epoch * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function textoPrograma(nombreCanal, ahora) {
+            const cfg = cfgEpg(nombreCanal);
+            if (!cfg) return null;
+            const r = programaActual(cfg.p, ahora);
+            if (!r) return null;
+            const fin = r.actual[1];
+            const duracion = fin ? fin - r.actual[0] : 0;
+            return {
+                actual: r.actual[2],
+                horario: fin ? hhmm(r.actual[0]) + ' – ' + hhmm(fin) : 'Desde ' + hhmm(r.actual[0]),
+                siguiente: r.siguiente ? r.siguiente[2] : '',
+                progreso: duracion > 0 ? Math.max(0, Math.min(1, (ahora - r.actual[0]) / duracion)) : 0
+            };
+        }
+
+        function nombreCanalDe(card) {
+            const el = card && card.querySelector('.name');
+            return el ? el.textContent.trim() : '';
+        }
+
+        function actualizarEpgUI() {
+            const ahora = Math.floor(Date.now() / 1000);
+            document.querySelectorAll('.canal').forEach((card) => {
+                const nombre = nombreCanalDe(card);
+                const cont = card.querySelector('.now');
+                if (!cont) return;
+                const info = textoPrograma(nombre, ahora);
+                if (info) {
+                    cont.textContent = info.actual;
+                    card.title = nombre + '\nAhora (' + info.horario + '): ' + info.actual +
+                        (info.siguiente ? '\nSigue: ' + info.siguiente : '');
+                } else {
+                    cont.textContent = card.dataset.nowBase || '';
+                    card.title = card.dataset.titleBase || nombre;
+                }
+            });
+            if (banner.classList.contains('visible')) renderBannerEpg();
+        }
+
+        function renderBannerEpg() {
+            const activo = document.querySelector('.canal.active');
+            const nombre = nombreCanalDe(activo);
+            const info = nombre ? textoPrograma(nombre, Math.floor(Date.now() / 1000)) : null;
+            if (!info) return false;
+            banner.querySelector('.np-canal').textContent = nombre;
+            banner.querySelector('.np-titulo').textContent = info.actual;
+            banner.querySelector('.np-hora').textContent = info.horario +
+                (info.siguiente ? ' · Sigue: ' + info.siguiente : '');
+            const barra = banner.querySelector('.np-barra i');
+            if (barra) barra.style.width = (info.progreso * 100).toFixed(1) + '%';
+            return true;
+        }
+
+        function iniciarRelojEpg() {
+            clearInterval(epgTimer);
+            epgTimer = setInterval(actualizarEpgUI, 30000);
+        }
+
+        function mostrarBanner(canal) {
+            if (!canal) return;
+            const info = textoPrograma(canal.n, Math.floor(Date.now() / 1000));
+            if (info) {
+                banner.querySelector('.np-canal').textContent = canal.n || '';
+                banner.querySelector('.np-titulo').textContent = info.actual;
+                banner.querySelector('.np-hora').textContent = info.horario +
+                    (info.siguiente ? ' · Sigue: ' + info.siguiente : '');
+                const barra = banner.querySelector('.np-barra i');
+                if (barra) barra.style.width = (info.progreso * 100).toFixed(1) + '%';
+            } else {
+                const tipo = canal.radio ? 'Radio en vivo' : (canal.drm ? 'ClearKey · DASH' : (canal.tipo || 'En vivo'));
+                banner.querySelector('.np-canal').textContent = canal.n || '';
+                banner.querySelector('.np-titulo').textContent = tipo;
+                banner.querySelector('.np-hora').textContent = '';
+                const barra = banner.querySelector('.np-barra i');
+                if (barra) barra.style.width = '0%';
+            }
+            banner.classList.add('visible');
+            clearTimeout(bannerTimer);
+            bannerTimer = setTimeout(() => banner.classList.remove('visible'), 8000);
+        }
+
+        function ocultarBanner() {
+            clearTimeout(bannerTimer);
+            banner.classList.remove('visible');
+        }
+
+        function abrirCanal(element, canal) {
+            if (canal.adult && !adultosDesbloqueados) {
+                pedirPin(canal, element);
+                return;
+            }
+            abrirCanalDirecto(element, canal);
+        }
+
+        function abrirCanalDirecto(element, canal) {
+            const t = ++turno;
+            canal._extFallback = false;
+            canalActual = canal;
+            ultimoCanalError = canal;
+
+            document.querySelectorAll('.canal').forEach((c) => c.classList.remove('active'));
+            if (element) element.classList.add('active');
+
+            emptyState.style.display = 'none';
+            document.body.classList.add('playing');
+
+            limpiarReproductores();
+            mostrarSpinner('Conectando…');
+            mostrarBanner(canal);
+            showPlayerUI();
+
+            if (isMobileDevice) {
+                try {
+                    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                        document.documentElement.requestFullscreen().then(() => {
+                            if (window.screen.orientation && window.screen.orientation.lock) {
+                                window.screen.orientation.lock('landscape').catch(() => {});
+                            }
+                        }).catch(() => {});
+                    }
+                } catch (e) {}
+            }
+
+            if (canal.radio) {
+                abrirRadio(canal, t);
+            } else if (requiereExtension(canal)) {
+                // cvatt relativo y Pluto/jmp2.uk no pueden reproducirse en la
+                // página por CORS/cabeceras: van directo a la extensión.
+                abrirExtension(canal, t);
+            } else if (/\.mpd(?:$|[?#])/i.test(canal.g)) {
+                abrirDash(canal, t);
+            } else if (/\.m3u8(?:$|[?#])/i.test(canal.g)) {
+                abrirHls(canal, t);
+            } else {
+                abrirGenerico(canal, t);
+            }
+        }
+
+        function detenerReproduccion() {
+            turno++;
+            limpiarReproductores();
+            document.body.classList.remove('playing');
+            emptyState.style.display = 'block';
+            ocultarBanner();
+            canalActual = null;
+            ultimoCanalError = null;
+            document.querySelectorAll('.canal').forEach((c) => c.classList.remove('active'));
+            try { searchInput.focus(); } catch (e) {}
+        }
+
+        // ============================================================
+        // BOTONES DEL ERROR
+        // ============================================================
+        document.getElementById('pe-retry').addEventListener('click', () => {
+            const c = ultimoCanalError;
+            ocultarError();
+            if (!c) return;
+            const el = Array.from(document.querySelectorAll('.canal')).find((x) => x.dataset.busqueda === normalizarTexto(c.n + ' ' + c.cat + ' ' + (c.tipo || '')));
+            abrirCanalDirecto(el || null, c);
+        });
+
+        peExt.addEventListener('click', () => {
+            const c = ultimoCanalError;
+            if (!c) return;
+            ocultarError();
+            const t = ++turno;
+            showPlayerUI();
+            abrirExtension(c, t);
+        });
+
+        peTab.addEventListener('click', async () => {
+            const c = ultimoCanalError;
+            if (!c) return;
+            let url = c.g;
+            if (/^\//.test(url)) {
+                const base = await tokenCvatt();
+                if (base) url = base + url;
+            }
+            if (esUrlAbsoluta(url)) window.open(url, '_blank', 'noopener');
+        });
+
+        document.getElementById('pe-close').addEventListener('click', () => {
+            ocultarError();
+            ocultarSpinner();
+        });
+
+        peInstall.addEventListener('click', () => {
+            // El enlace ya abre la Chrome Web Store.
+        });
+
+        // ============================================================
+        // UI / SIDEBAR / ZAPPING
+        // ============================================================
+        let isHoveringSidebar = false;
+
+        sidebarEl.addEventListener('mouseenter', () => { isHoveringSidebar = true; });
+        sidebarEl.addEventListener('mouseleave', () => {
+            isHoveringSidebar = false;
+            resetSidebarTimer();
+        });
+
+        function resetSidebarTimer() {
+            sidebarEl.classList.remove('hidden-sidebar');
+            clearTimeout(sidebarTimer);
+            if (!isHoveringSidebar) {
+                sidebarTimer = setTimeout(() => {
+                    sidebarEl.classList.add('hidden-sidebar');
+                }, 5000);
+            }
+        }
+
+        function showPlayerUI() {
+            if (!document.body.classList.contains('playing') && !document.documentElement.classList.contains('is-tv-desktop')) return;
+            playerArea.classList.add('show-ui');
+            clearTimeout(playerUiTimer);
+            playerUiTimer = setTimeout(() => {
+                playerArea.classList.remove('show-ui');
+            }, 4000);
+        }
+
+        playerArea.addEventListener('mousemove', showPlayerUI);
+        playerArea.addEventListener('touchstart', showPlayerUI);
+        playerArea.addEventListener('click', showPlayerUI);
+
+        document.addEventListener('mousemove', resetSidebarTimer);
+        document.addEventListener('touchstart', resetSidebarTimer);
+
+        resetSidebarTimer();
+
+        function getVisibleChannels() {
+            return Array.from(document.querySelectorAll('.canal:not(.hidden)'));
+        }
+
+        function zapChannel(direction) {
+            const visibles = getVisibleChannels();
+            if (!visibles.length) return;
+            const actIdx = visibles.findIndex((c) => c.classList.contains('active'));
+            let newIdx;
+            if (direction === 1) {
+                newIdx = (actIdx === -1 || actIdx === visibles.length - 1) ? 0 : actIdx + 1;
+            } else {
+                newIdx = (actIdx === -1 || actIdx === 0) ? visibles.length - 1 : actIdx - 1;
+            }
+            const canalSelec = visibles[newIdx];
+            canalSelec.click();
+            canalSelec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            showPlayerUI();
+            resetSidebarTimer();
+        }
+
+        searchInput.addEventListener('input', filtrar);
+
+        if (btnAdultos) {
+            btnAdultos.addEventListener('click', () => {
+                if (!adultosDesbloqueados) pedirPin(null, null);
+            });
+        }
+
+        // ============================================================
+        // TECLADO / CONTROL REMOTO
+        // ============================================================
+        document.addEventListener('keydown', (e) => {
+            const activo = document.activeElement;
+            const tag = activo ? activo.tagName.toUpperCase() : '';
+            const enInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+            // Escape / Backspace: cerrar PIN o detener la reproducción.
+            if (e.key === 'Escape' || e.key === 'Backspace') {
+                if (pinModal.style.display === 'flex') {
+                    if (e.key === 'Backspace' && activo === pinInput) return;
+                    e.preventDefault();
+                    cerrarPin();
+                    return;
+                }
+                if (enInput) {
+                    // En un campo de texto, Backspace debe borrar caracteres.
+                    if (e.key === 'Backspace') return;
+                    if (activo) activo.blur();
+                    e.preventDefault();
+                    return;
+                }
+                e.preventDefault();
+                detenerReproduccion();
+                return;
+            }
+
+            if (pinModal.style.display === 'flex') return;
+            if (enInput) {
+                if (e.key === 'Enter' && activo === searchInput) {
+                    const visibles = getVisibleChannels();
+                    if (visibles.length) {
+                        e.preventDefault();
+                        visibles[0].focus();
+                    }
+                }
+                return;
+            }
+
+            const isPlaying = document.body.classList.contains('playing');
+
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (isPlaying) {
+                    showPlayerUI();
+                } else if (activo && activo.classList && activo.classList.contains('canal')) {
+                    activo.click();
+                }
+                return;
+            }
+
+            if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === '+' || e.key === '-') {
+                e.preventDefault();
+
+                if (isPlaying) {
+                    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === '-') zapChannel(-1);
+                    else zapChannel(1);
+                    return;
+                }
+
+                const visibles = getVisibleChannels();
+                if (!visibles.length) return;
+
+                let actIdx = visibles.findIndex((c) => c === activo);
+                if (actIdx === -1) actIdx = visibles.findIndex((c) => c.classList.contains('active'));
+
+                let newIdx = actIdx;
+                if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === '+') {
+                    newIdx = (actIdx === -1 || actIdx === visibles.length - 1) ? 0 : actIdx + 1;
+                } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === '-') {
+                    newIdx = (actIdx === -1 || actIdx === 0) ? visibles.length - 1 : actIdx - 1;
+                }
+
+                const canalSelec = visibles[newIdx];
+                if (canalSelec) {
+                    canalSelec.focus();
+                    canalSelec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    resetSidebarTimer();
+                }
+            }
+        });
+
+        // ============================================================
+        // OVERLAY DE CARGA
+        // ============================================================
+        const bootOverlay = document.getElementById('boot-overlay');
+        const bootSpinner = document.getElementById('boot-spinner');
+        const bootTitle = document.getElementById('boot-title');
+        const bootMsg = document.getElementById('boot-msg');
+        const bootError = document.getElementById('boot-error');
+        const bootErrorMsg = document.getElementById('boot-error-msg');
+        const bootPasteInput = document.getElementById('boot-paste-input');
+        const bootFile = document.getElementById('boot-file');
+
+        function mostrarCargando(titulo, mensaje) {
+            bootOverlay.style.display = 'flex';
+            bootSpinner.style.display = 'block';
+            bootTitle.textContent = titulo || 'Cargando canales…';
+            bootMsg.textContent = mensaje || 'Conectando…';
+            bootError.style.display = 'none';
+        }
+
+        function mostrarErrorCarga(mensaje, fuente, titulo) {
+            bootOverlay.style.display = 'flex';
+            bootSpinner.style.display = 'none';
+            bootTitle.textContent = titulo || 'No se pudieron cargar los canales';
+            bootMsg.textContent = '';
+            bootError.style.display = 'block';
+            bootErrorMsg.textContent = mensaje || '';
+
+            let valor = '';
+            if (fuente && fuente.url) valor = fuente.url;
+            else if (fuente && fuente.id) valor = fuente.id;
+            else {
+                try { valor = localStorage.getItem(LS_URL) || localStorage.getItem(LS_PASTE) || ''; } catch (e) {}
+            }
+            bootPasteInput.value = valor;
+            setTimeout(() => bootPasteInput.focus(), 120);
+        }
+
+        async function cargarDesdeValor(valor) {
+            const v = String(valor || '').trim();
+            if (!v) {
+                bootPasteInput.focus();
+                return;
+            }
+
+            // Si pegaron el JSON directamente en el campo.
+            if (/^[{[]/.test(v)) {
+                mostrarCargando('Leyendo la lista…', 'Procesando el JSON…');
+                try {
+                    const datos = parsearTexto(v);
+                    iniciarConDatos(datos, null);
+                    return;
+                } catch (e) {
+                    mostrarErrorCarga(e.message || 'El JSON pegado no es válido.', null);
+                    return;
+                }
+            }
+
+            const fuente = normalizarPaste(v) || { url: v };
+            mostrarCargando('Cargando canales…', 'Conectando…');
+            try {
+                const datos = await cargarFuente(fuente, (m) => { bootMsg.textContent = m; });
+                iniciarConDatos(datos, fuente);
+                mostrarCargando('Listo', 'Canales cargados.');
+                bootOverlay.style.display = 'none';
+            } catch (e) {
+                console.error('Error cargando canales:', e);
+                mostrarErrorCarga(e.message || 'Error desconocido al cargar los canales.', fuente);
+            }
+        }
+
+        document.getElementById('boot-retry').addEventListener('click', () => {
+            cargarDesdeValor(bootPasteInput.value);
+        });
+
+        bootPasteInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                cargarDesdeValor(bootPasteInput.value);
+            }
+        });
+
+        bootFile.addEventListener('change', async () => {
+            const archivo = bootFile.files && bootFile.files[0];
+            if (!archivo) return;
+            mostrarCargando('Leyendo archivo…', archivo.name);
+            try {
+                const texto = await archivo.text();
+                const datos = parsearTexto(texto);
+                iniciarConDatos(datos, null);
+                bootOverlay.style.display = 'none';
+            } catch (e) {
+                console.error(e);
+                mostrarErrorCarga(e.message || 'No se pudo leer el archivo.', null);
+            }
+        });
+
+        document.getElementById('btn-config').addEventListener('click', () => {
+            mostrarErrorCarga('Pegá el ID de un paste o el enlace completo del JSON (archive.org, pastebin.com/raw/…, etc.), o abrí un archivo local.', fuenteActual, 'Lista de canales');
+        });
+
+        // ============================================================
+        // INICIO
+        // ============================================================
+        async function iniciarApp() {
+            const fuente = urlDatos();
+            if (!fuente) {
+                mostrarErrorCarga(
+                    'Pegá el enlace completo del JSON (archive.org, pastebin.com/raw/…, GitHub, etc.) o el ID de un paste. También podés abrir el JSON local.',
+                    null,
+                    'Configurá tu lista de canales'
+                );
+                return;
+            }
+
+            fuenteActual = fuente;
+            mostrarCargando('Cargando canales…', 'Conectando con la lista…');
+
+            try {
+                const datos = await cargarFuente(fuente, (m) => { bootMsg.textContent = m; });
+                iniciarConDatos(datos, fuente);
+            } catch (e) {
+                console.error('Error cargando canales:', e);
+                mostrarErrorCarga(e.message || 'Error desconocido al cargar los canales.', fuente);
+            }
+        }
+
+        iniciarApp();
+
+        // Chequeo temprano de la extensión (sirve para los canales Pluto/cvatt).
+        chequearExtension().then((ok) => {
+            if (ok) tokenCvatt();
+        });
+    </script>
+
+</body>
+
+</html>
